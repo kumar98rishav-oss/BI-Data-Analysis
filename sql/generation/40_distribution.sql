@@ -86,6 +86,16 @@ CREATE CLUSTERED INDEX CX_WarehouseLot
     ON gen.WarehouseLot (WarehouseID, ProductID, AvailableFrom);
 GO
 
+/*------------------------------------------------------------------------------
+  Precondition: the tally table must be populated. Without it every generator
+  below quietly produces zero rows and still reports success.
+------------------------------------------------------------------------------*/
+IF NOT EXISTS (SELECT 1 FROM gen.Numbers)
+BEGIN
+    RAISERROR('gen.Numbers is empty - run 10_generation_framework.sql first. Continuing would generate zero rows.', 16, 1);
+    RETURN;
+END;
+
 DECLARE @Seed  BIGINT = CAST(gen.fn_Num('Seed') AS BIGINT) * 1000;
 DECLARE @Start DATE   = CAST(gen.fn_Txt('StartDate') AS DATE);
 DECLARE @End   DATE   = CAST(gen.fn_Txt('EndDate')   AS DATE);

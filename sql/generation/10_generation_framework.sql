@@ -78,23 +78,47 @@ GO
 /*------------------------------------------------------------------------------
   gen.Numbers — tally table. Set-based generation needs a source of N rows;
   a tally table is the standard, fast way to get one without loops or cursors.
-  Built by cross-joining a 10-row CTE to itself, which is far cheaper than
-  inserting a million rows one at a time.
+
+  Built by cross-joining sys.all_columns to itself. That catalogue view holds
+  several thousand rows on any instance, so the cross join comfortably exceeds
+  a million — and unlike a hand-rolled VALUES/CTE construction it does not
+  depend on how a particular server version folds nested cross-joined CTEs.
+
+  TWO GUARDS, both learned the hard way:
+
+    1. Create the table if MISSING, and fill it if EMPTY. Guarding only on
+       OBJECT_ID leaves a table that exists but is empty permanently empty,
+       because every later run skips the whole block.
+
+    2. Verify afterwards and FAIL LOUDLY. An empty tally does not raise an
+       error downstream - `WHERE n.N <= 2000` against zero rows is legitimately
+       zero rows - so every generator silently produces nothing and the run
+       reports success. A wrong answer that looks like a right answer is the
+       worst failure mode there is, so it is turned into a hard stop here.
 ------------------------------------------------------------------------------*/
 IF OBJECT_ID('gen.Numbers') IS NULL
-BEGIN
     CREATE TABLE gen.Numbers
     (
         N INT NOT NULL,
         CONSTRAINT PK_gen_Numbers PRIMARY KEY CLUSTERED (N)
     );
+GO
 
-    WITH d(n) AS (SELECT 1 FROM (VALUES (1),(1),(1),(1),(1),(1),(1),(1),(1),(1)) AS v(x)),
-         d6   AS (SELECT 1 AS x FROM d a, d b, d c, d e, d f, d g)   -- 10^6
+IF NOT EXISTS (SELECT 1 FROM gen.Numbers)
+BEGIN
     INSERT gen.Numbers (N)
     SELECT TOP (1000000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL))
-    FROM d6;
+    FROM sys.all_columns a
+    CROSS JOIN sys.all_columns b;
+
+    PRINT CONCAT('  gen.Numbers populated: ', CAST(@@ROWCOUNT AS VARCHAR(20)), ' rows.');
 END;
+GO
+
+DECLARE @tally INT = (SELECT COUNT(*) FROM gen.Numbers);
+IF @tally < 1000000
+    RAISERROR('gen.Numbers holds %d rows, expected 1000000. Every generator draws its rows from this table, so generation would silently produce NOTHING. Stop and fix the tally before running 20-80.',
+              16, 1, @tally);
 GO
 
 /*------------------------------------------------------------------------------
