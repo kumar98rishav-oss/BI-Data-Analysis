@@ -11,6 +11,9 @@
 ==============================================================================*/
 USE HC_SupplyChain_OLTP;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 
 /*------------------------------------------------------------------------------
   inv.Batch — lot with manufacturing/expiry dates for traceability & expiry KPIs.
@@ -45,7 +48,7 @@ GO
 
 -- Deferred FK from goods receipt line -> batch (batch table now exists)
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_GRL_Batch')
-    ALTER TABLE proc.GoodsReceiptLine
+    ALTER TABLE [proc].GoodsReceiptLine
         ADD CONSTRAINT FK_GRL_Batch FOREIGN KEY (BatchID) REFERENCES inv.Batch (BatchID);
 GO
 

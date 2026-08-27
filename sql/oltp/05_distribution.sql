@@ -10,6 +10,9 @@
 ==============================================================================*/
 USE HC_SupplyChain_OLTP;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 
 /*------------------------------------------------------------------------------
   dist.CustomerOrder
@@ -58,7 +61,8 @@ CREATE TABLE dist.CustomerOrderLine
     ShippedQuantity      DECIMAL(18,3) NOT NULL DEFAULT 0,
     UnitPrice            DECIMAL(19,4) NULL,
     LineAmount           AS (CAST(OrderedQuantity * ISNULL(UnitPrice,0) AS DECIMAL(19,4))) PERSISTED,
-    LineStatus           VARCHAR(15)   NOT NULL DEFAULT 'Open', -- Open/PartiallyShipped/Shipped/Backordered/Cancelled
+    LineStatus           VARCHAR(20)   NOT NULL DEFAULT 'Open', -- Open/PartiallyShipped/Shipped/Backordered/Cancelled
+                                                     -- 20, not 15: 'PartiallyShipped' is 16 characters
     CreatedDateUtc       DATETIME2(3)  NOT NULL DEFAULT SYSUTCDATETIME(),
     ModifiedDateUtc      DATETIME2(3)  NOT NULL DEFAULT SYSUTCDATETIME(),
     RowVersion           ROWVERSION    NOT NULL,
@@ -145,6 +149,21 @@ CREATE TABLE dist.DeliveryEvent
     CONSTRAINT CK_DelEvent_Type CHECK (EventType IN
         ('PickedUp','InTransit','OutForDelivery','Delivered','Failed','Returned'))
 );
+GO
+
+/*------------------------------------------------------------------------------
+  Widen LineStatus on a database created before the fix above.
+  CK_COLine_Status permits 'PartiallyShipped' (16 chars), which VARCHAR(15)
+  silently made unstorable - the constraint allowed a value the column could
+  not hold. Guarded so it is a no-op on a correctly-sized column.
+------------------------------------------------------------------------------*/
+IF EXISTS (SELECT 1 FROM sys.columns
+           WHERE object_id = OBJECT_ID('dist.CustomerOrderLine')
+             AND name = 'LineStatus' AND max_length < 20)
+BEGIN
+    ALTER TABLE dist.CustomerOrderLine ALTER COLUMN LineStatus VARCHAR(20) NOT NULL;
+    PRINT 'Widened dist.CustomerOrderLine.LineStatus to VARCHAR(20).';
+END;
 GO
 
 PRINT 'dist schema tables created.';

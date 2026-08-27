@@ -9,13 +9,16 @@
 ==============================================================================*/
 USE HC_SupplyChain_OLTP;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 
 /*------------------------------------------------------------------------------
-  proc.PurchaseOrder
+  [proc].PurchaseOrder
   Status lifecycle: Draft -> Open -> PartiallyReceived -> Received / Cancelled
 ------------------------------------------------------------------------------*/
-IF OBJECT_ID('proc.PurchaseOrder') IS NULL
-CREATE TABLE proc.PurchaseOrder
+IF OBJECT_ID('[proc].PurchaseOrder') IS NULL
+CREATE TABLE [proc].PurchaseOrder
 (
     PurchaseOrderID     INT           IDENTITY(1,1) NOT NULL,
     PONumber            VARCHAR(25)   NOT NULL,          -- natural key
@@ -41,10 +44,10 @@ CREATE TABLE proc.PurchaseOrder
 GO
 
 /*------------------------------------------------------------------------------
-  proc.PurchaseOrderLine — the analytical grain for procurement spend
+  [proc].PurchaseOrderLine — the analytical grain for procurement spend
 ------------------------------------------------------------------------------*/
-IF OBJECT_ID('proc.PurchaseOrderLine') IS NULL
-CREATE TABLE proc.PurchaseOrderLine
+IF OBJECT_ID('[proc].PurchaseOrderLine') IS NULL
+CREATE TABLE [proc].PurchaseOrderLine
 (
     PurchaseOrderLineID INT           IDENTITY(1,1) NOT NULL,
     PurchaseOrderID     INT           NOT NULL,
@@ -61,7 +64,7 @@ CREATE TABLE proc.PurchaseOrderLine
     IsDeleted           BIT           NOT NULL DEFAULT 0,
     CONSTRAINT PK_PurchaseOrderLine PRIMARY KEY CLUSTERED (PurchaseOrderLineID),
     CONSTRAINT UQ_POLine UNIQUE (PurchaseOrderID, LineNumber),
-    CONSTRAINT FK_POLine_PO      FOREIGN KEY (PurchaseOrderID) REFERENCES proc.PurchaseOrder (PurchaseOrderID),
+    CONSTRAINT FK_POLine_PO      FOREIGN KEY (PurchaseOrderID) REFERENCES [proc].PurchaseOrder (PurchaseOrderID),
     CONSTRAINT FK_POLine_Product FOREIGN KEY (ProductID)       REFERENCES master.Product (ProductID),
     CONSTRAINT CK_POLine_Qty CHECK (OrderedQuantity > 0),
     CONSTRAINT CK_POLine_Status CHECK (LineStatus IN ('Open','PartiallyReceived','Received','Cancelled'))
@@ -69,10 +72,10 @@ CREATE TABLE proc.PurchaseOrderLine
 GO
 
 /*------------------------------------------------------------------------------
-  proc.GoodsReceipt — a physical inbound receipt against a PO
+  [proc].GoodsReceipt — a physical inbound receipt against a PO
 ------------------------------------------------------------------------------*/
-IF OBJECT_ID('proc.GoodsReceipt') IS NULL
-CREATE TABLE proc.GoodsReceipt
+IF OBJECT_ID('[proc].GoodsReceipt') IS NULL
+CREATE TABLE [proc].GoodsReceipt
 (
     GoodsReceiptID      INT           IDENTITY(1,1) NOT NULL,
     ReceiptNumber       VARCHAR(25)   NOT NULL,
@@ -87,18 +90,18 @@ CREATE TABLE proc.GoodsReceipt
     IsDeleted           BIT           NOT NULL DEFAULT 0,
     CONSTRAINT PK_GoodsReceipt PRIMARY KEY CLUSTERED (GoodsReceiptID),
     CONSTRAINT UQ_GoodsReceipt_Number UNIQUE (ReceiptNumber),
-    CONSTRAINT FK_GR_PO        FOREIGN KEY (PurchaseOrderID) REFERENCES proc.PurchaseOrder (PurchaseOrderID),
+    CONSTRAINT FK_GR_PO        FOREIGN KEY (PurchaseOrderID) REFERENCES [proc].PurchaseOrder (PurchaseOrderID),
     CONSTRAINT FK_GR_Warehouse FOREIGN KEY (WarehouseID)     REFERENCES master.Warehouse (WarehouseID),
     CONSTRAINT CK_GR_Status CHECK (ReceiptStatus IN ('Completed','Partial','Rejected'))
 );
 GO
 
 /*------------------------------------------------------------------------------
-  proc.GoodsReceiptLine — received qty per PO line + assigned batch
+  [proc].GoodsReceiptLine — received qty per PO line + assigned batch
   (Fill rate / on-time is computed by comparing this to the PO line.)
 ------------------------------------------------------------------------------*/
-IF OBJECT_ID('proc.GoodsReceiptLine') IS NULL
-CREATE TABLE proc.GoodsReceiptLine
+IF OBJECT_ID('[proc].GoodsReceiptLine') IS NULL
+CREATE TABLE [proc].GoodsReceiptLine
 (
     GoodsReceiptLineID  INT           IDENTITY(1,1) NOT NULL,
     GoodsReceiptID      INT           NOT NULL,
@@ -112,8 +115,8 @@ CREATE TABLE proc.GoodsReceiptLine
     RowVersion          ROWVERSION    NOT NULL,
     IsDeleted           BIT           NOT NULL DEFAULT 0,
     CONSTRAINT PK_GoodsReceiptLine PRIMARY KEY CLUSTERED (GoodsReceiptLineID),
-    CONSTRAINT FK_GRL_Receipt FOREIGN KEY (GoodsReceiptID)      REFERENCES proc.GoodsReceipt (GoodsReceiptID),
-    CONSTRAINT FK_GRL_POLine  FOREIGN KEY (PurchaseOrderLineID) REFERENCES proc.PurchaseOrderLine (PurchaseOrderLineID),
+    CONSTRAINT FK_GRL_Receipt FOREIGN KEY (GoodsReceiptID)      REFERENCES [proc].GoodsReceipt (GoodsReceiptID),
+    CONSTRAINT FK_GRL_POLine  FOREIGN KEY (PurchaseOrderLineID) REFERENCES [proc].PurchaseOrderLine (PurchaseOrderLineID),
     CONSTRAINT FK_GRL_Product FOREIGN KEY (ProductID)           REFERENCES master.Product (ProductID),
     CONSTRAINT CK_GRL_Qty CHECK (ReceivedQuantity >= 0 AND RejectedQuantity >= 0)
 );

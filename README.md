@@ -52,8 +52,8 @@ This project is built **incrementally, one phase at a time.** See
 
 | Phase | Title | Status |
 |---|---|---|
-| **1** | **Business & Source System Design** | ✅ **In review (this PR)** |
-| 2 | Generate SQL Server database and realistic data | ⏳ Pending Phase 1 approval |
+| 1 | Business & Source System Design | ✅ Complete — deployed & verified |
+| **2** | **Generate SQL Server database and realistic data** | ✅ **In review** |
 | 3 | Connect SQL Server to Microsoft Fabric | ⏳ |
 | 4 | Bronze ingestion pipeline | ⏳ |
 | 5 | Silver transformation layer | ⏳ |
@@ -70,7 +70,7 @@ This project is built **incrementally, one phase at a time.** See
 
 ---
 
-## Phase 1 deliverables (this PR)
+## Phase 1 deliverables
 
 All Phase 1 documentation lives under [`docs/phase-1/`](docs/phase-1/):
 
@@ -104,6 +104,49 @@ sql/oltp/
 
 ---
 
+## Phase 2 deliverables
+
+Reproducible data generation. Design notes: [`docs/phase-2/01-generation-design.md`](docs/phase-2/01-generation-design.md).
+
+```
+sql/generation/
+├── 10_generation_framework.sql   Parameter store, run log, tally table, deterministic PRNG
+├── 20_master_data.sql            Regions, taxonomy, products, suppliers, warehouses, customers
+├── 30_procurement.sql            POs, PO lines, manufacturing lots, goods receipts
+├── 40_distribution.sql           Orders, order lines, shipments, tracking events
+├── 50_inventory.sql              Adjustments, transfers, the ledger, balances
+├── 60_demand.sql                 Demand actuals + versioned forecasts
+├── 70_inject_dq.sql              Controlled data-quality defects + answer key
+├── 80_validate.sql               Validation suite with PASS/FAIL verdicts
+└── 90_reset.sql                  Empty everything, reseed identities
+```
+
+**Quick start** (after `sql/oltp/01..07`):
+
+```sql
+-- run 10 first, then optionally switch profile, then 20 .. 80
+EXEC gen.usp_SetProfile @Profile = 'full';   -- default is 'small'
+```
+
+| | `small` (default) | `full` |
+|---|---|---|
+| Products / customers | 2,000 / 3,000 | 10,000 / 20,000 |
+| Approx. rows | ~1.8M | ~15M |
+| Fits SQL Server Express (10 GB cap) | yes | no — use Developer Edition |
+
+Three properties the scripts are built to guarantee, each verified by `80_validate.sql`:
+
+- **Reproducible.** One seed drives every value; `RAND()`/`NEWID()` are never used. Two builds
+  from a dropped database produce identical checksums across all 25 tables.
+- **Coherent.** The inventory ledger is derived from real documents, so `SUM(ledger) = balance`
+  by construction. Dates obey the Phase 1 chain. Cold-chain product never reaches a warehouse
+  that cannot store it.
+- **Realistically flawed.** Every data-quality scenario in `docs/phase-1/07` is injected at a
+  configured rate and logged to `gen.InjectedDefect` — an answer key the Silver layer can be
+  scored against in Phase 11.
+
+---
+
 ## Naming conventions (project-wide)
 
 | Object | Convention | Example |
@@ -122,6 +165,10 @@ sql/oltp/
 
 ## Status
 
-**Phase 1 is submitted for review.** No further phases will begin until Phase 1 is explicitly
-approved. Review the documents above and the DDL, then approve to unlock **Phase 2 — Generate
-SQL Server database and realistic data.**
+**Phase 2 is submitted for review.** Phase 1 is complete: the schema is deployed and verified
+(27 tables, 51 foreign keys). Phase 2 adds the generation suite under `sql/generation/`,
+executed end to end and validated.
+
+No further phases begin until Phase 2 is explicitly approved. Review the scripts and
+[`docs/phase-2/01-generation-design.md`](docs/phase-2/01-generation-design.md), then approve to
+unlock **Phase 3 — Connect SQL Server to Microsoft Fabric.**

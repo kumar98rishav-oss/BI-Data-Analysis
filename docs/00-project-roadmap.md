@@ -43,4 +43,8 @@ sprints with review gates.
 
 ## Where we are now
 
-**Phase 1 — Business & Source System Design — submitted for review.**
+**Phase 2 — Generate SQL Server database & data — submitted for review.**
+
+Phase 1 is complete: the OLTP schema is deployed and verified (27 tables, 51 foreign keys).
+Phase 2 delivers the reproducible generation suite in `sql/generation/`, with design notes in
+[`docs/phase-2/01-generation-design.md`](phase-2/01-generation-design.md).

@@ -8,6 +8,9 @@
 ==============================================================================*/
 USE HC_SupplyChain_OLTP;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 
 /*------------------------------------------------------------------------------
   demand.DemandHistory — actual demand as the planning system records it.

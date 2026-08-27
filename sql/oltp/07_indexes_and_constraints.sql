@@ -9,6 +9,9 @@
 ==============================================================================*/
 USE HC_SupplyChain_OLTP;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 
 /*---- master lookups ---------------------------------------------------------*/
 IF OBJECT_ID('master.Product') IS NOT NULL AND NOT EXISTS
@@ -29,17 +32,17 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Customer_Region' AND obj
 GO
 
 /*---- procurement ------------------------------------------------------------*/
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_PO_Supplier_Date' AND object_id=OBJECT_ID('proc.PurchaseOrder'))
-   CREATE NONCLUSTERED INDEX IX_PO_Supplier_Date ON proc.PurchaseOrder (SupplierID, OrderDate) INCLUDE (POStatus, ExpectedDeliveryDate);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_PO_Supplier_Date' AND object_id=OBJECT_ID('[proc].PurchaseOrder'))
+   CREATE NONCLUSTERED INDEX IX_PO_Supplier_Date ON [proc].PurchaseOrder (SupplierID, OrderDate) INCLUDE (POStatus, ExpectedDeliveryDate);
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_PO_Modified' AND object_id=OBJECT_ID('proc.PurchaseOrder'))
-   CREATE NONCLUSTERED INDEX IX_PO_Modified ON proc.PurchaseOrder (ModifiedDateUtc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_PO_Modified' AND object_id=OBJECT_ID('[proc].PurchaseOrder'))
+   CREATE NONCLUSTERED INDEX IX_PO_Modified ON [proc].PurchaseOrder (ModifiedDateUtc);
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_POLine_Product' AND object_id=OBJECT_ID('proc.PurchaseOrderLine'))
-   CREATE NONCLUSTERED INDEX IX_POLine_Product ON proc.PurchaseOrderLine (ProductID) INCLUDE (OrderedQuantity, LineStatus);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_POLine_Product' AND object_id=OBJECT_ID('[proc].PurchaseOrderLine'))
+   CREATE NONCLUSTERED INDEX IX_POLine_Product ON [proc].PurchaseOrderLine (ProductID) INCLUDE (OrderedQuantity, LineStatus);
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_GRL_POLine' AND object_id=OBJECT_ID('proc.GoodsReceiptLine'))
-   CREATE NONCLUSTERED INDEX IX_GRL_POLine ON proc.GoodsReceiptLine (PurchaseOrderLineID) INCLUDE (ReceivedQuantity, RejectedQuantity, BatchID);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_GRL_POLine' AND object_id=OBJECT_ID('[proc].GoodsReceiptLine'))
+   CREATE NONCLUSTERED INDEX IX_GRL_POLine ON [proc].GoodsReceiptLine (PurchaseOrderLineID) INCLUDE (ReceivedQuantity, RejectedQuantity, BatchID);
 GO
 
 /*---- inventory (high volume) ------------------------------------------------*/

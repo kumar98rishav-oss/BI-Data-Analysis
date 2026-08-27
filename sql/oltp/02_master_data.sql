@@ -10,6 +10,14 @@
 USE HC_SupplyChain_OLTP;
 GO
 
+/* SSMS turns these on for you; sqlcmd and many drivers do NOT. A PERSISTED
+   computed column and a filtered index both refuse to be created unless
+   QUOTED_IDENTIFIER and ANSI_NULLS are ON, so setting them explicitly is what
+   makes these scripts run identically from SSMS, sqlcmd, CI, or a pipeline. */
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 /*------------------------------------------------------------------------------
   master.Region — geographic hierarchy (self-referencing for Country>Region>Territory)
 ------------------------------------------------------------------------------*/
