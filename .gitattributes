@@ -1,0 +1,8 @@
+# Normalise line endings so a Windows checkout of a repo authored on Linux does
+# not show every file as locally modified. Git stores LF; Windows working trees
+# get CRLF on checkout and are converted back on commit.
+* text=auto
+
+# SQL and Markdown are text, always.
+*.sql  text
+*.md   text
